@@ -1,0 +1,182 @@
+{% extends "base.html" %}
+
+{% block title %}Register - {{ event.title }}{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1>Event Registration</h1>
+        <p>{{ event.title }}</p>
+    </div>
+</section>
+
+<section class="registration-section">
+    <div class="container">
+        <div class="registration-layout">
+            <div class="event-details">
+                <img src="{{ event.image }}" alt="{{ event.title }}" class="event-detail-image" loading="lazy">
+                <h2>{{ event.title }}</h2>
+                <div class="detail-list">
+                    <div class="detail-item">
+                        <strong>📅 Date:</strong> {{ event.date }}
+                    </div>
+                    <div class="detail-item">
+                        <strong>🕐 Time:</strong> {{ event.time }}
+                    </div>
+                    <div class="detail-item">
+                        <strong>📍 Location:</strong> {{ event.location }}
+                    </div>
+                    <div class="detail-item">
+                        <strong>🎫 Category:</strong> {{ event.category }}
+                    </div>
+                    <div class="detail-item">
+                        <strong>💰 Price:</strong> ${{ event.price }} per ticket
+                    </div>
+                    <div class="detail-item">
+                        <strong>👥 Available Spots:</strong> 
+                        <span class="registered">{{ event.capacity - event.registered }}</span> / {{ event.capacity }}
+                    </div>
+                </div>
+                <p class="event-full-description">{{ event.description }}</p>
+            </div>
+
+            <div class="registration-form-container">
+                <h3>Registration Form</h3>
+                <form id="registrationForm" class="registration-form">
+                    <input type="hidden" name="event_id" value="{{ event.id }}">
+                    
+                    <div class="form-group">
+                        <label for="name">Full Name *</label>
+                        <input type="text" id="name" name="name" required placeholder="Enter your full name">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="email">Email Address *</label>
+                        <input type="email" id="email" name="email" required placeholder="your.email@example.com">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="phone">Phone Number *</label>
+                        <input type="tel" id="phone" name="phone" required placeholder="+1 (555) 123-4567">
+                    </div>
+
+                    <div class="form-group">
+                        <label for="tickets">Number of Tickets *</label>
+                        <input type="number" id="tickets" name="tickets" min="1" max="{{ min(10, event.capacity - event.registered) }}" value="1" required>
+                        <small style="color: var(--text-gray); display: block; margin-top: 0.5rem;">
+                            Maximum {{ min(10, event.capacity - event.registered) }} tickets per booking
+                        </small>
+                    </div>
+
+                    <div id="totalPrice" class="form-group" style="background: var(--bg-dark); padding: 1rem; border-radius: 8px; margin-bottom: 1.5rem;">
+                        <strong style="color: var(--accent-blue);">Total Price: </strong>
+                        <span id="priceDisplay" style="font-size: 1.5rem; color: var(--text-light);">${{ event.price }}</span>
+                    </div>
+
+                    <button type="submit" class="btn btn-primary btn-block" id="submitBtn">
+                        Complete Registration
+                    </button>
+                </form>
+
+                <div id="successMessage" class="success-message" style="display: none;">
+                    <h4>🎉 Registration Successful!</h4>
+                    <p>Your registration has been confirmed. Check your email for details.</p>
+                    <a href="/events" class="btn btn-secondary">Back to Events</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</section>
+
+<script>
+const ticketsInput = document.getElementById('tickets');
+const priceDisplay = document.getElementById('priceDisplay');
+const pricePerTicket = {{ event.price }};
+
+// Update total price
+ticketsInput.addEventListener('input', function() {
+    const totalPrice = this.value * pricePerTicket;
+    priceDisplay.textContent = '$' + totalPrice;
+});
+
+// Form submission
+document.getElementById('registrationForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    
+    const submitBtn = document.getElementById('submitBtn');
+    submitBtn.disabled = true;
+    submitBtn.innerHTML = '<span class="loading-spinner"></span> Processing...';
+    
+    const formData = {
+        event_id: parseInt(e.target.event_id.value),
+        name: e.target.name.value,
+        email: e.target.email.value,
+        phone: e.target.phone.value,
+        tickets: parseInt(e.target.tickets.value)
+    };
+    
+    try {
+        const response = await fetch('/api/register', {
+            method: 'POST',
+            headers: {
+                'Content-Type': 'application/json'
+            },
+            body: JSON.stringify(formData)
+        });
+        
+        const data = await response.json();
+        
+        if (response.ok) {
+            document.querySelector('.registration-form-container form').style.display = 'none';
+            document.getElementById('successMessage').style.display = 'block';
+            
+            // Confetti effect
+            createConfetti();
+        } else {
+            alert(data.error || 'Registration failed. Please try again.');
+            submitBtn.disabled = false;
+            submitBtn.textContent = 'Complete Registration';
+        }
+    } catch (error) {
+        alert('An error occurred. Please try again.');
+        submitBtn.disabled = false;
+        submitBtn.textContent = 'Complete Registration';
+    }
+});
+
+// Simple confetti effect
+function createConfetti() {
+    const colors = ['#60A5FA', '#93C5FD', '#DBEAFE', '#3B82F6'];
+    const confettiCount = 50;
+    
+    for (let i = 0; i < confettiCount; i++) {
+        setTimeout(() => {
+            const confetti = document.createElement('div');
+            confetti.style.cssText = `
+                position: fixed;
+                width: 10px;
+                height: 10px;
+                background: ${colors[Math.floor(Math.random() * colors.length)]};
+                top: -10px;
+                left: ${Math.random() * 100}vw;
+                opacity: 1;
+                transform: rotate(${Math.random() * 360}deg);
+                pointer-events: none;
+                z-index: 10000;
+            `;
+            document.body.appendChild(confetti);
+            
+            const animation = confetti.animate([
+                { transform: `translateY(0) rotate(0deg)`, opacity: 1 },
+                { transform: `translateY(100vh) rotate(${Math.random() * 720}deg)`, opacity: 0 }
+            ], {
+                duration: 3000 + Math.random() * 2000,
+                easing: 'cubic-bezier(0.25, 0.46, 0.45, 0.94)'
+            });
+            
+            animation.onfinish = () => confetti.remove();
+        }, i * 30);
+    }
+}
+</script>
+{% endblock %}

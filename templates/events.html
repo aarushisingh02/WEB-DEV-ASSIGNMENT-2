@@ -1,0 +1,155 @@
+{% extends "base.html" %}
+
+{% block title %}Events - Event Management System{% endblock %}
+
+{% block content %}
+<section class="page-header">
+    <div class="container">
+        <h1>Upcoming Events</h1>
+        <p>Browse and register for exciting events near you</p>
+    </div>
+</section>
+
+<section class="search-filter-section">
+    <div class="container">
+        <div class="search-filter-wrapper">
+            <div class="search-box">
+                <input type="text" id="searchInput" placeholder="🔍 Search events by name, location..." />
+            </div>
+            <select id="categoryFilter" class="filter-select">
+                <option value="all">All Categories</option>
+                <option value="Technology">Technology</option>
+                <option value="Music">Music</option>
+                <option value="Food & Drink">Food & Drink</option>
+                <option value="Business">Business</option>
+                <option value="Celebration">Celebration</option>
+            </select>
+            <select id="sortFilter" class="filter-select">
+                <option value="date">Sort by Date</option>
+                <option value="price-low">Price: Low to High</option>
+                <option value="price-high">Price: High to Low</option>
+                <option value="capacity">Availability</option>
+            </select>
+        </div>
+    </div>
+</section>
+
+<section class="events-section">
+    <div class="container">
+        <div class="events-grid" id="eventsGrid">
+            {% for event in events %}
+            <div class="event-card" data-category="{{ event.category }}" data-price="{{ event.price }}" data-date="{{ event.date }}" data-available="{{ event.capacity - event.registered }}">
+                <div class="event-image-wrapper">
+                    <img src="{{ event.image }}" alt="{{ event.title }}" class="event-image" loading="lazy">
+                    <div class="event-category-badge">{{ event.category }}</div>
+                    <div class="event-price-badge">${{ event.price }}</div>
+                </div>
+                <div class="event-content">
+                    <h3>{{ event.title }}</h3>
+                    <div class="event-meta">
+                        <div class="meta-item">
+                            <span class="icon">📅</span>
+                            <span>{{ event.date }}</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="icon">🕐</span>
+                            <span>{{ event.time }}</span>
+                        </div>
+                        <div class="meta-item">
+                            <span class="icon">📍</span>
+                            <span>{{ event.location }}</span>
+                        </div>
+                    </div>
+                    <p class="event-description">{{ event.description }}</p>
+                    <div class="event-footer">
+                        <div class="capacity">
+                            <span class="registered">{{ event.registered }}</span> / {{ event.capacity }}
+                            <div class="capacity-bar">
+                                <div class="capacity-fill" style="width: {{ (event.registered / event.capacity * 100)|int }}%"></div>
+                            </div>
+                        </div>
+                        <a href="/register/{{ event.id }}" class="btn btn-primary">Register</a>
+                    </div>
+                </div>
+            </div>
+            {% endfor %}
+        </div>
+        <div id="noResults" style="display: none; text-align: center; padding: 4rem; color: var(--text-gray);">
+            <h3 style="font-size: 2rem; margin-bottom: 1rem;">No events found</h3>
+            <p>Try adjusting your search or filters</p>
+        </div>
+    </div>
+</section>
+
+<script>
+const searchInput = document.getElementById('searchInput');
+const categoryFilter = document.getElementById('categoryFilter');
+const sortFilter = document.getElementById('sortFilter');
+const eventsGrid = document.getElementById('eventsGrid');
+const noResults = document.getElementById('noResults');
+
+function filterAndSortEvents() {
+    const searchTerm = searchInput.value.toLowerCase();
+    const category = categoryFilter.value;
+    const sortBy = sortFilter.value;
+    
+    const eventCards = Array.from(eventsGrid.querySelectorAll('.event-card'));
+    let visibleCount = 0;
+    
+    // Filter
+    eventCards.forEach(card => {
+        const title = card.querySelector('h3').textContent.toLowerCase();
+        const location = card.querySelector('.event-description').textContent.toLowerCase();
+        const cardCategory = card.getAttribute('data-category');
+        
+        const matchesSearch = title.includes(searchTerm) || location.includes(searchTerm);
+        const matchesCategory = category === 'all' || cardCategory === category;
+        
+        if (matchesSearch && matchesCategory) {
+            card.style.display = 'block';
+            visibleCount++;
+        } else {
+            card.style.display = 'none';
+        }
+    });
+    
+    // Sort
+    const visibleCards = eventCards.filter(card => card.style.display !== 'none');
+    
+    visibleCards.sort((a, b) => {
+        switch(sortBy) {
+            case 'price-low':
+                return parseInt(a.getAttribute('data-price')) - parseInt(b.getAttribute('data-price'));
+            case 'price-high':
+                return parseInt(b.getAttribute('data-price')) - parseInt(a.getAttribute('data-price'));
+            case 'capacity':
+                return parseInt(b.getAttribute('data-available')) - parseInt(a.getAttribute('data-available'));
+            case 'date':
+            default:
+                return new Date(a.getAttribute('data-date')) - new Date(b.getAttribute('data-date'));
+        }
+    });
+    
+    visibleCards.forEach(card => eventsGrid.appendChild(card));
+    
+    // Show/hide no results message
+    if (visibleCount === 0) {
+        noResults.style.display = 'block';
+        eventsGrid.style.display = 'none';
+    } else {
+        noResults.style.display = 'none';
+        eventsGrid.style.display = 'grid';
+    }
+}
+
+searchInput.addEventListener('input', filterAndSortEvents);
+categoryFilter.addEventListener('change', filterAndSortEvents);
+sortFilter.addEventListener('change', filterAndSortEvents);
+
+// Add stagger animation to cards
+const eventCards = document.querySelectorAll('.event-card');
+eventCards.forEach((card, index) => {
+    card.style.animationDelay = `${index * 0.1}s`;
+});
+</script>
+{% endblock %}
